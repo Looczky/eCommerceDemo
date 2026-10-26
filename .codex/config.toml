@@ -1,0 +1,33 @@
+model = "gpt-6.1-sol"
+model_reasoning_effort = "medium"
+
+default_subagent_model = "gpt-6.1-sol"
+default_subagent_reasoning_effort = "medium"
+
+[agents]
+enabled = true
+max_concurrent_threads_per_session = 3
+
+[agents.architect]
+description = "Designs the system architecture"
+config_file = "./agents/architect.toml"
+
+[agents.frontend]
+description = "Implements storefront UI"
+config_file = "./agents/frontend.toml"
+
+[agents.backend]
+description = "Implements APIs and checkout"
+config_file = "./agents/backend.toml"
+
+[agents.data]
+description = "Implements database and seed data"
+config_file = "./agents/data.toml"
+
+[agents.qa]
+description = "Creates and executes automated tests"
+config_file = "./agents/qa.toml"
+
+[agents.reviewer]
+description = "Reviews correctness and security"
+config_file = "./agents/reviewer.toml"

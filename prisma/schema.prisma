@@ -1,0 +1,9 @@
+// Domain models and migrations belong to the data implementation milestone.
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
