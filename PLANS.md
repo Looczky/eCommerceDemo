@@ -1,8 +1,9 @@
 # E-commerce implementation plan
 
-Status: architecture approved; Phase 2 foundation complete. Application startup,
-build, PostgreSQL startup, and Prisma connection/integration checks verified.
-Feature implementation has not started.
+Status: Phase 5 independent QA/review and central remediation complete. Three
+confirmed findings were fixed; 35 unit, 6 PostgreSQL integration and 12 browser/API
+tests pass. Lint, TypeScript and production build pass. See the validation report
+for evidence, compatibility requirements and coverage limits.
 
 ## Scope and approval gate
 
@@ -25,9 +26,9 @@ confirmation access. Checkout uses authoritative prices, locked inventory,
 transactional order snapshots, and guest-scoped idempotency keys. See the design
 documents for retry and lost-cookie handling.
 
-The user approved Phase 2 repository initialization. Foundation setup is
-authorized; frontend/backend feature delegation and implementation remain
-subsequent work. Stop at the foundation handoff.
+The user authorized two parallel Phase 5 agents: QA test creation/execution and
+strictly read-only review. Wait for both before consolidating and centrally
+fixing critical findings. Do not reset data or introduce product features.
 
 ## Agent responsibilities and ownership
 
@@ -35,9 +36,9 @@ subsequent work. Stop at the foundation handoff.
 | --- | --- | --- |
 | Orchestrator | Maintain this plan, establish foundation and shared contracts, coordinate dependencies, integrate, and run release checks | Root configuration, package manifest and lockfile, shared DTOs, integration wiring, `PLANS.md` |
 | Architect | Define architecture, API contracts, data model, and resolve design questions | The three design documents in `docs/` |
-| Frontend | Responsive, accessible customer pages, components, cart persistence, checkout and confirmation UI | `src/app/**` pages/layouts/loading/error UI excluding API handlers; `src/components/**`, `src/features/cart/**`, `src/features/checkout/**` |
-| Backend | Product queries and APIs, cart validation, checkout transactions, confirmation access, input validation | `src/app/api/**/route.ts`, `src/server/**`; exclude UI and Prisma schema/migrations |
-| Data | Prisma schema, migrations, deterministic seed data and local catalog images | `prisma/**`, `public/products/**` |
+| Frontend | Responsive, accessible customer pages, components, cart persistence, checkout and confirmation UI | `src/app/**` customer routes/layouts/loading/error UI excluding API handlers; `src/components/**`, `src/hooks/**` |
+| Backend | Product queries and APIs, cart validation, checkout transactions, confirmation access, input validation | `src/app/api/**`, `src/lib/server/**`; exclude UI and Prisma schema/migrations |
+| Data | Prisma schema, migrations, deterministic seed data and image sources | `prisma/**`; orchestrator copies staged image assets into `public/products/**` |
 | QA | Unit, integration, and browser tests; reproducible defect reports | Agreed test directories and fixtures; production fixes go to their owners |
 | Reviewer | Independent correctness, security, and maintainability review | Read-only review; findings name affected paths and impact |
 
@@ -72,11 +73,25 @@ contract fixtures, and backend can implement validation and service structure
 against the agreed model. Backend database verification waits for M2; no agent
 guesses a competing schema. Prioritize the data handoff to unblock API checks.
 
-The configured repository concurrency limit is three agent threads. Schedule
-at most two specialists alongside the orchestrator. Start data and frontend
-after M1, then hand the data slot to backend once schema and generated types are
-ready; backend can start first instead if schema coordination requires it.
-Sequence remaining tasks without weakening ownership boundaries.
+The user explicitly requested three simultaneous specialists for Phase 3;
+frontend, backend, and data ran concurrently in available runtime slots.
+Backend depends on the data schema for generated Prisma types; frontend uses
+the fixed service signatures below while backend is implemented. No specialist
+edits shared contracts or another owner's files.
+
+Service handoff under `src/lib/server/`:
+
+- `catalog.ts`: `parseCatalogFilters(URLSearchParams): CatalogFilters`,
+  `listProducts(CatalogFilters): Promise<ProductsResponse>`,
+  `listCategories(): Promise<CategoriesResponse>`,
+  `getProductBySlug(string): Promise<ProductDetailDto | null>`.
+- `orders.ts`: `getOrderForGuest(orderId, rawGuestToken): Promise<OrderConfirmationDto | null>`.
+- `errors.ts`: shared server `ApiError` class for page/handler error mapping.
+
+The newer user scope locates backend services in `src/lib/server/**` instead of
+`src/server/**`. Data stages image sources under `prisma/assets/products/` to
+respect its restricted scope. Root seed configuration and public asset copying
+remain orchestrator-owned.
 
 QA can design scenarios and fixtures from approved contracts while features
 are implemented. Once integration is available, QA execution and reviewer
@@ -116,7 +131,35 @@ Chromium smoke test passed. After the user fixed Docker permissions, both
 PostgreSQL containers became healthy, the Prisma connection check passed, and
 the database integration test passed (1 test). See
 `docs/foundation-report.md` for exact versions, commands, and check outcomes.
-M2–M7 have not started. No specialists were delegated during Phase 2.
+Phase 3 delivered the M2–M5 implementation through three parallel specialists.
+The development migration and seed were applied; four categories, 24 active
+products, one inactive fixture and 24 public illustrations are ready. Frontend
+and backend scoped lint/TypeScript checks passed. These are implementation
+handoffs, not completed end-to-end acceptance. M6 integration verification and
+M7 validation/review remained pending at the Phase 3 handoff. No final build or
+test suite was run during Phase 3. Full ownership/file lists and setup checks
+are recorded in `docs/phase3-report.md`.
+
+Phase 4 centrally verified real API contracts and the complete browser journey.
+Development and test migrations/seeds succeeded without reset/deletion. Catalog
+streaming was scoped to `src/app/(catalog)/` so product/order not-found responses
+return HTTP 404. Stale generated development route types were cleared after
+that move. The outdated foundation smoke test was updated and repeatable API/
+route integration coverage added. TypeScript, lint, 5 unit tests, 1 PostgreSQL
+integration test, production build and 5 Chromium/API integration tests passed.
+M6 integration is complete for the requested scope; independent M7 QA/reviewer
+work and broader acceptance coverage remain pending. See `docs/integration-report.md`.
+
+Phase 5 ran QA and a strictly read-only reviewer in parallel. The review found
+P1 changed-guest replay and two P2 cart/recovery problems. Central fixes bind
+browser attempts to their original guest marker, finalize carts idempotently
+under a cross-tab lock, retain locks after cleanup failure, and reject unsupported
+fresh checkout before submission. Reviewer recheck found no new blocking issue.
+Final suites passed on a newly migrated/seeded isolated test database: 35 unit,
+6 PostgreSQL integration and 12 Chromium/API tests. Lint, TypeScript and production
+build passed. M7 is complete for this validation scope; broader accessibility,
+cross-browser and deployment hardening are outside the verified claims.
+See `docs/validation-report.md` for prioritized findings and actual command outcomes.
 Any later change to shared contracts,
 schema, or checkout invariants is coordinated by the orchestrator, documented,
 and communicated to affected owners before dependent work resumes.

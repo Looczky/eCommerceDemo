@@ -1,6 +1,6 @@
 # Data model and persistence rules
 
-Status: approved conceptual Prisma/PostgreSQL model. Phase 2 configures the provider and generator only; domain models, migrations and seeds remain the data milestone. `prisma/schema.prisma` and reviewed SQL migrations will be the executable definitions. `api-contracts.md` defines public DTOs; do not expose Prisma records directly.
+Status: approved model implemented in Phase 3, with the initial migration and seed applied to development PostgreSQL. Final behavioral/concurrency verification and test database setup remain pending. `prisma/schema.prisma` and SQL migrations are the executable definitions. `api-contracts.md` defines public DTOs; do not expose Prisma records directly.
 
 ## Entities
 

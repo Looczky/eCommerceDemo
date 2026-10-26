@@ -1,8 +1,47 @@
 @import "tailwindcss";
 
+@theme inline {
+  --color-ink: #183c32;
+  --color-paper: #f7f5ef;
+  --color-mist: #e9ede5;
+  --color-clay: #a95538;
+}
+
 :root {
   color-scheme: light;
   font-family: Arial, Helvetica, sans-serif;
+  color: #183c32;
+  background: #f7f5ef;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 2rem; }
+button, input, select { font: inherit; }
+button:not(:disabled), summary { cursor: pointer; }
+button:disabled { cursor: not-allowed; }
+::selection { background: #d9dfcd; }
+:focus-visible { outline: 3px solid #bc6a48; outline-offset: 4px; }
+.display-font { font-family: Georgia, "Times New Roman", serif; font-weight: 400; }
+.eyebrow { font-size: .68rem; font-weight: 600; letter-spacing: .19em; text-transform: uppercase; }
+.container-shell { width: min(100% - 3rem, 1320px); margin-inline: auto; }
+.button-primary { display: inline-flex; justify-content: center; align-items: center; gap: .75rem; padding: .95rem 1.5rem; background: #183c32; color: white; font-size: .85rem; border: 1px solid #183c32; transition: background .2s; }
+.button-primary:hover:not(:disabled) { background: #2a5146; }
+.button-primary:disabled { opacity: .45; }
+.button-secondary { display: inline-flex; justify-content: center; align-items: center; gap: .65rem; padding: .9rem 1.25rem; border: 1px solid #bfc8bc; font-size: .85rem; background: transparent; }
+.button-secondary:hover:not(:disabled) { background: #e9ede5; }
+.button-secondary:disabled { opacity: .45; }
+.field { width: 100%; min-height: 46px; border: 1px solid #c7cec0; background: #fffefa; padding: .7rem .85rem; border-radius: 0; font-size: .875rem; color: #183c32; }
+.field:disabled { background: #eeeee6; color: #667367; }
+.field-label { display: block; margin-bottom: .45rem; font-size: .78rem; font-weight: 600; }
+.notice { border: 1px solid #c3cdbb; background: #e9ede5; padding: 1rem; font-size: .875rem; line-height: 1.6; }
+.notice-error { border-color: #d6b6a6; background: #f5e9e2; color: #783b29; }
+.muted { color: #637064; }
+.product-art { transition: transform .45s ease; }
+.product-card:hover .product-art { transform: scale(1.04); }
+@media (max-width: 640px) { .container-shell { width: min(100% - 2rem, 1320px); } }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
 
 body {

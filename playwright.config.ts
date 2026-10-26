@@ -9,6 +9,9 @@ const testDatabaseUrl = requireTestDatabaseUrl(process.env.TEST_DATABASE_URL);
 export default defineConfig({
   testDir: "./tests/e2e",
   fullyParallel: false,
+  // Browser scenarios share seeded test inventory; tab/request races are
+  // exercised explicitly within individual tests rather than between files.
+  workers: 1,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
   reporter: [["list"], ["html", { open: "never" }]],

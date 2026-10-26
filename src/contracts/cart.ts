@@ -1,7 +1,7 @@
 import type { Currency, ProductSummaryDto } from "./catalog";
 
 export type CartItem = { productId: string; quantity: number };
-export type StoredCart = { version: 1; items: CartItem[] };
+export type StoredCart = { version: 1; items: CartItem[]; completedOrderIds?: string[] };
 export type CartQuoteRequest = { items: CartItem[] };
 export type QuoteIssue = "PRODUCT_UNAVAILABLE" | "INSUFFICIENT_STOCK";
 export type QuoteLineDto = {

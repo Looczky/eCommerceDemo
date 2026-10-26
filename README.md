@@ -1,9 +1,11 @@
 # E-commerce demo
 
-Phase 2 foundation: Next.js App Router, TypeScript, Tailwind CSS, Prisma and
-PostgreSQL, with ESLint, Vitest and Playwright. The homepage is a foundation
-placeholder. Catalog, cart, checkout, API handlers, domain models, migrations
-and seeds belong to later milestones.
+Next.js App Router, TypeScript, Tailwind CSS, Prisma and PostgreSQL, with ESLint,
+Vitest and Playwright. Phase 3 specialists implemented the storefront, API services,
+database models and demo catalog in parallel. Central integration verifies the
+core shopping journey and API contracts. Independent QA/review and central
+remediation are complete for the scope recorded in `docs/validation-report.md`.
+See `PLANS.md` for current status.
 
 ## Local setup
 
@@ -17,13 +19,18 @@ cp .env.example .env
 cp .env.test.example .env.test
 npm ci
 npm run db:up
+npm run db:deploy
+npm run db:seed
 npm run db:check
 npm run dev
 ```
 
+Browser checkout requires Web Locks and working browser storage; fresh
+submission fails before creating an order when Web Locks is unavailable. Saved
+attempts remain locked if recovery storage cannot be safely finalized.
+
 Open <http://localhost:3000>. Prisma generation runs after installation and
-before production builds. No database connection or environment file is
-required to build the placeholder app. The Prisma config reads `.env`;
+before production builds. The Prisma config reads `.env`;
 Next.js also reads its standard environment files. Keep the database URL in
 `.env` so both tools agree. `APP_ORIGIN` must exactly match the browser origin.
 
@@ -56,9 +63,13 @@ socket permissions or reset existing databases as a workaround.
 | `npm run db:check` | Verify development connection through Prisma |
 | `npm run db:migrate -- --name <name>` | Create/apply development migration once models exist |
 | `npm run db:deploy` | Apply reviewed existing migrations |
+| `npm run db:seed` | Upsert the demo categories/products, preserving existing prices and stock |
+| `npm run db:test:prepare` | Apply migrations and seed the isolated TEST_DATABASE_URL; no reset |
 
-No seed or reset script is provided until the data milestone. There are no
-domain tables or migrations yet. Generated client output and local environment
+The initial migration defines catalog and order tables. The seed supplies four
+categories, 24 active products and one inactive fixture. Original illustrations
+are staged in `prisma/assets/products/` and published in `public/products/`.
+No reset script is provided. Generated client output and local environment
 files are ignored by Git. Do not use schema push as migration history.
 
 ## Boundaries and test safety
@@ -66,14 +77,13 @@ files are ignored by Git. Do not use schema push as migration history.
 ```text
 src/app/                 App Router layouts/pages; api/ reserved for backend
 src/components/          Shared UI (frontend)
-src/features/cart/       Cart interactions (frontend)
-src/features/checkout/   Checkout interactions (frontend)
+src/hooks/               Cart state, quote and other frontend hooks
 src/contracts/           Browser-safe DTOs, errors, shared limits (orchestrator)
 src/lib/db.ts            Lazy server-only Prisma singleton (orchestrator)
-src/server/              Server services and validation (backend)
+src/lib/server/          Server services and validation (backend)
 src/generated/prisma/    Generated and ignored; run db:generate after schema changes
-prisma/                  Schema, future migrations/seeds (data)
-public/products/         Future local product images (data)
+prisma/                  Schema, migrations, seed catalog and image sources (data)
+public/products/         Published local SVG product images (orchestrator copy)
 tests/unit/              Vitest/jsdom and Testing Library
 tests/integration/       Vitest/Node with real PostgreSQL
 tests/e2e/               Playwright against production server
@@ -84,21 +94,34 @@ it across development reloads. It is marked `server-only`; browser code must
 use shared contracts rather than Prisma types. CLI database checks use the
 React server condition to import that same client outside Next.js.
 
+Run `npm run db:test:prepare` before database/browser integration checks.
 Integration and browser tests require `TEST_DATABASE_URL` (loaded from
 `.env.test`, then `.env`); they refuse a missing URL, non-PostgreSQL protocol,
 or database name without the `_test` suffix. They never fall back to the
 development database. Browser tests pass this URL and their own `APP_ORIGIN`
-to the server. The foundation tests do not reset or mutate databases. Future
-inventory tests must isolate fixtures or serialize mutations. Vitest integration
+to the server. API/browser checkout checks create simulated orders and decrement
+inventory only in the test database; preparation preserves existing stock and
+never deletes data. Future inventory tests must isolate fixtures or serialize mutations. Vitest integration
 tests run without file parallelism. Do not point these variables at shared data.
 
-The foundation smoke test verifies actual production rendering, metadata and
-Tailwind output in Chromium. Unit tests verify the test-database safety guard;
-the integration test checks `SELECT 1` through the shared Prisma client.
+Tests cover storefront rendering/metadata, test-database safety, `SELECT 1`
+through Prisma, API errors/pricing/idempotency/privacy, search, persistent cart,
+checkout, and customer route states. The catalog lives in the `(catalog)` route
+group to scope streaming loading UI to `/`; product and order lookups can return
+HTTP 404 before streaming starts. This changes no public URLs. Independent QA
+also covers checkout validation, rollback, stock competition, concurrent replay,
+identity replacement, remounts and storage failures. Broad cross-browser and
+accessibility audits remain outside the executed coverage.
 
 Approved design: [architecture](docs/architecture.md),
 [API contracts](docs/api-contracts.md), [data model](docs/data-model.md).
 Milestones and ownership: [PLANS.md](PLANS.md).
+Phase 3 files, implementation checks and integration requirements:
+[implementation handoff](docs/phase3-report.md).
+Central integration results and remaining validation limits:
+[integration report](docs/integration-report.md).
+Independent validation, prioritized findings, central fixes and actual results:
+[validation report](docs/validation-report.md).
 
 Foundation command/dependency record and unresolved environment issues:
 [foundation report](docs/foundation-report.md).

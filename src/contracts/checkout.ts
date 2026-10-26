@@ -34,4 +34,5 @@ export type OrderConfirmationDto = {
 };
 export type OrderResponse = { order: OrderConfirmationDto };
 /** Per-tab sessionStorage only; never persist this contact data in localStorage. */
-export type PendingCheckoutAttempt = { key: string; body: CheckoutRequest };
+// Optional only so pre-marker saved attempts remain locked rather than discarded.
+export type PendingCheckoutAttempt = { key: string; body: CheckoutRequest; sessionMarker?: string };

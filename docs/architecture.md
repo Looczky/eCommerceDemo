@@ -1,6 +1,6 @@
 # E-commerce demo architecture
 
-Status: approved by the user for Phase 2 foundation. Feature implementation remains a subsequent phase. The orchestrator records progress in `PLANS.md` and actual foundation checks in `foundation-report.md`. Wire contracts and persistence definitions are in `api-contracts.md` and `data-model.md`.
+Status: implemented and independently validated within the scope of `validation-report.md`. The orchestrator records milestones in `PLANS.md`. Wire contracts and persistence definitions are in `api-contracts.md` and `data-model.md`; validation findings and central recovery corrections are documented below and in the validation report.
 
 ## Scope and assumptions
 
@@ -19,13 +19,13 @@ Use one Next.js application and one PostgreSQL database. Route handlers and Serv
 | Proposed location | Responsibility / implementation owner |
 | --- | --- |
 | `src/app/**/page.tsx`, layouts and route loading/error UI | Frontend; server rendering and client composition |
-| `src/components/**`, `src/features/cart/**`, `src/features/checkout/**` | Frontend; interactive UI and browser state |
+| `src/components/**`, `src/hooks/**` | Frontend; interactive UI and browser state |
 | `src/app/api/**/route.ts` | Backend; HTTP parsing, origin checks, cookies, DTO serialization |
-| `src/server/**` | Backend; catalog, quoting, checkout, order authorization, server validation |
+| `src/lib/server/**` | Backend; catalog, quoting, checkout, order authorization, server validation (Phase 3 user scope) |
 | `src/lib/db.ts` | Orchestrator foundation; shared Prisma client, marked server-only |
 | `src/contracts/**` | Orchestrator; runtime-independent DTOs and shared limits, frozen before parallel work |
 | `prisma/**` | Data; schema, SQL migrations, seed |
-| `public/products/**` | Data; local seed image assets or documented placeholder assets |
+| `prisma/assets/products/**`, published to `public/products/**` | Data owns image sources; orchestrator publishes local seed assets |
 | `tests/**`, test configuration | QA after implementation ownership is handed over |
 
 The frontend may consume DTO types and pure formatting helpers; it must not import Prisma, database models, cookies, or server secrets. Shared contracts describe public values rather than exposing ORM-generated types. Backend validation may use a validation library, but public DTOs remain plain TypeScript types. Shared contract/configuration edits go through the orchestrator to prevent overlapping ownership.
@@ -52,7 +52,24 @@ Hydrate the cart after mount; render a loading state until hydration finishes to
 
 Adding or changing an item requests a fresh quote. A quote is a current estimate and does not reserve stock. The quote reports unavailable and insufficient-stock lines so the customer can remove or reduce them. Checkout is disabled until the latest quote is valid. Abandoned carts never change inventory.
 
+The cart record also supports `completedOrderIds`, non-secret public order
+references used as completion receipts. Cart items and receipt commit together
+inside a same-origin Web Lock. Completion checks the live pending key and reads
+the current shared cart before subtraction; cloned tabs and stale response
+handlers cannot consume the same order twice. Failed attempt deletion retains
+the lock, and receipt-based retries avoid another deduction. Fresh checkout
+checks Web Locks before submitting; unsupported browsers get an explanation
+without creating an order. Storage failures during recovery fail closed.
+
 ## Guest identity and private confirmation
+
+Phase 5 recovery correction: `POST /api/session` returns a non-bearer,
+domain-separated `Checkout-Session` response header. Browser saved attempts now
+contain `{ key, body, sessionMarker }` and send the original marker on every
+order POST. A mismatched marker (including a valid replacement guest cookie)
+returns `SESSION_REQUIRED` before writes. Legacy attempts lacking a marker stay
+locked without automatic replay. No raw cookie or database ownership hash is
+returned to JavaScript. See the updated API contract for non-UI caller behavior.
 
 Checkout bootstrap explicitly calls `POST /api/session` from the browser; a Server Component never attempts to set a cookie. The route sets a cryptographically random 32-byte base64url `demo_guest` cookie if absent or malformed. Cookie options: HttpOnly, SameSite=Lax, Path=/, host-only, seven-day Max-Age, Secure in HTTPS production. A valid existing cookie is retained; no token is returned to JavaScript. Bootstrap completes before submitting an order and is deduplicated within a tab.
 
@@ -76,7 +93,7 @@ The server owns product availability, prices, currency and totals. The request i
 
 Inserting the idempotency claim before reading inventory makes concurrent exact retries succeed even if the first purchase exhausted stock. Row locks prevent two distinct orders from overselling; database checks provide a second guard. No external HTTP call occurs inside the transaction. Prices, product active status and quantities are rechecked at commit time regardless of a prior quote.
 
-On submit, freeze the exact cart, quote prices and normalized form payload, create an idempotency UUID and persist `{ key, body }` in `sessionStorage` for network/reload recovery within that tab. This contains demo contact information; clear it on success or explicit abandonment and never use localStorage. Disable cart and form edits in that tab while an attempt is unresolved. After an uncertain network result or retryable service error, retry the frozen request/key before allowing edits. On page load, check for an unresolved stored attempt **before session bootstrap**: submit its original request directly without calling `POST /api/session`. If that returns `SESSION_REQUIRED`, stop recovery and explain that the old purchase cannot be looked up; do not bootstrap a new identity and silently resubmit it. Only a fresh checkout without an unresolved attempt bootstraps normally.
+On submit, freeze the exact cart, quote prices and normalized form payload, create an idempotency UUID and persist `{ key, body, sessionMarker }` in `sessionStorage` for network/reload recovery within that tab. This contains demo contact information; clear it on success or explicit abandonment and never use localStorage. Disable cart and form edits in that tab while an attempt is unresolved. After an uncertain network result or retryable service error, retry the frozen request/key before allowing edits. On page load, check for an unresolved stored attempt **before session bootstrap**: submit its original request and marker directly without calling `POST /api/session`. If that returns `SESSION_REQUIRED`, stop recovery and explain that the old purchase cannot be looked up; do not bootstrap a new identity and silently resubmit it. Only a fresh checkout without an unresolved attempt bootstraps normally.
 
 After a definite validation/conflict result, discard the attempt, refresh the quote, allow corrections and generate a new key on resubmission. A successful response clears that attempt and removes purchased quantities from the current cart (preserving additions made in other tabs after the frozen snapshot), then navigates to confirmation. Disable repeated submit controls; the server remains the actual duplicate-order safeguard. Explicitly abandoning an unresolved attempt does not cancel a possibly committed order; communicate that fact before allowing a fresh purchase.
 

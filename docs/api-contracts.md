@@ -1,6 +1,6 @@
 # API and shared DTO contracts
 
-Status: approved contracts; shared TypeScript definitions established in Phase 2. Endpoints are not implemented yet. Paths are same-origin JSON endpoints; dates are UTC ISO 8601 strings, IDs are UUID strings, money is integer USD cents. Use `src/contracts/catalog.ts`, `cart.ts`, `checkout.ts`, `errors.ts` and `limits.ts` as orchestrator-owned shared definitions. Backend owns runtime request validation and never accepts an unchecked DTO cast as validation.
+Status: approved contracts; shared TypeScript definitions established in Phase 2 and endpoints implemented in Phase 3. Final behavioral verification remains pending. Paths are same-origin JSON endpoints; dates are UTC ISO 8601 strings, IDs are UUID strings, money is integer USD cents. Use `src/contracts/catalog.ts`, `cart.ts`, `checkout.ts`, `errors.ts` and `limits.ts` as orchestrator-owned shared definitions. Backend owns runtime request validation and never accepts an unchecked DTO cast as validation.
 
 ## Common conventions and limits
 
@@ -60,6 +60,16 @@ All filters combine with AND; the name/description search combines with OR inter
 Slug syntax matches category slug except maximum length is 120. 200: `{ product: ProductDetailDto }`. Unknown, malformed or inactive product: 404 `PRODUCT_NOT_FOUND`.
 
 ## Session and quote
+
+Browser recovery safeguard: the session endpoint includes a `Checkout-Session`
+response header (64 lowercase hex characters). It is a domain-separated public
+comparison marker, not the bearer cookie or ownership hash. New browser attempts
+store it alongside key/body and send it on every order POST. A missing response
+marker blocks fresh browser submission. A supplied order marker is validated
+against the current cookie before any lookup/write; mismatch returns 401
+`SESSION_REQUIRED`. Explicit non-UI API callers may omit this header and retain
+guest-scoped idempotency semantics. Legacy stored browser attempts without the
+marker remain locked without automatic POST, pending explicit abandonment.
 
 ### `POST /api/session`
 
@@ -123,7 +133,7 @@ Initial success: 201 `{ order: OrderConfirmationDto }`, `Location: /api/orders/<
 | Status / code | Meaning / structured details |
 | --- | --- |
 | 400 `VALIDATION_ERROR` | Invalid header/body, duplicate IDs or invalid limits; fieldErrors identify fields |
-| 401 `SESSION_REQUIRED` | No usable guest cookie; require explicit session recovery handling |
+| 401 `SESSION_REQUIRED` | No usable guest cookie or supplied marker mismatches; stop recovery |
 | 409 `IDEMPOTENCY_CONFLICT` | Guest/key already belongs to a different normalized request; no order contents in error |
 | 409 `PRODUCT_UNAVAILABLE` | Missing/inactive product; `{ productIds: string[] }` |
 | 409 `PRICE_CHANGED` | Quote stale; `{ items: [{ productId, expectedUnitPriceMinor, currentUnitPriceMinor }] }` |

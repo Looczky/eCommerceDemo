@@ -1,4 +1,3 @@
-// Domain models and migrations belong to the data implementation milestone.
 generator client {
   provider = "prisma-client"
   output   = "../src/generated/prisma"
@@ -6,4 +5,79 @@ generator client {
 
 datasource db {
   provider = "postgresql"
+}
+
+enum OrderStatus {
+  SIMULATED_CONFIRMED
+}
+
+model Category {
+  id        String    @id @default(uuid()) @db.Uuid
+  slug      String    @unique @db.VarChar(80)
+  name      String    @db.VarChar(100)
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @db.Timestamptz(3)
+  products  Product[]
+}
+
+model Product {
+  id             String      @id @default(uuid()) @db.Uuid
+  sku            String      @unique @db.VarChar(64)
+  slug           String      @unique @db.VarChar(120)
+  name           String      @db.VarChar(160)
+  description    String      @db.Text
+  imageUrl       String      @db.VarChar(300)
+  imageAlt       String      @db.VarChar(200)
+  categoryId     String      @db.Uuid
+  unitPriceMinor Int
+  currency       String      @default("USD") @db.VarChar(3)
+  stockQuantity  Int
+  isActive       Boolean     @default(true)
+  createdAt      DateTime    @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime    @updatedAt @db.Timestamptz(3)
+  category       Category    @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  orderItems     OrderItem[]
+
+  @@index([isActive, name, id])
+  @@index([categoryId, isActive, unitPriceMinor, id])
+}
+
+model Order {
+  id                  String      @id @default(uuid()) @db.Uuid
+  guestTokenHash      String      @db.Char(64)
+  idempotencyKey      String      @db.Uuid
+  requestHash         String      @db.Char(64)
+  status              OrderStatus @default(SIMULATED_CONFIRMED)
+  currency            String      @default("USD") @db.VarChar(3)
+  subtotalMinor       Int
+  shippingMinor       Int         @default(0)
+  taxMinor            Int         @default(0)
+  totalMinor          Int
+  customerName        String      @db.VarChar(120)
+  customerEmail       String      @db.VarChar(254)
+  shippingLine1       String      @db.VarChar(200)
+  shippingLine2       String      @default("") @db.VarChar(200)
+  shippingCity        String      @db.VarChar(100)
+  shippingPostalCode  String      @db.VarChar(10)
+  shippingCountryCode String      @default("US") @db.Char(2)
+  createdAt           DateTime    @default(now()) @db.Timestamptz(3)
+  items               OrderItem[]
+
+  @@unique([guestTokenHash, idempotencyKey])
+}
+
+model OrderItem {
+  id             String  @id @default(uuid()) @db.Uuid
+  orderId        String  @db.Uuid
+  productId      String  @db.Uuid
+  productName    String  @db.VarChar(160)
+  sku            String  @db.VarChar(64)
+  quantity       Int
+  unitPriceMinor Int
+  lineTotalMinor Int
+  order          Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product        Product @relation(fields: [productId], references: [id], onDelete: Restrict)
+
+  @@unique([orderId, productId])
+  @@index([productId])
 }
