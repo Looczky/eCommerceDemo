@@ -187,3 +187,168 @@ Optimize for correctness and efficient model usage.
 - Give subagents focused instructions.
 - Do not repeatedly analyze unchanged code.
 - Keep agent reports concise.
+
+# Orchestrator Delegation Policy
+
+## Core Principle
+
+The main agent is an ORCHESTRATOR, not an implementation agent.
+
+Its primary responsibility is to coordinate specialized agents, manage dependencies, assign work, and evaluate results.
+
+The orchestrator MUST delegate implementation, bug fixing, testing, and code review to the appropriate specialist agents.
+
+Completing a task directly is NOT a substitute for proper delegation.
+
+## Strict Role Boundaries
+
+The orchestrator MAY:
+- Read and analyze source code.
+- Inspect agent reports.
+- Create and prioritize tasks.
+- Delegate work to specialists.
+- Coordinate dependencies.
+- Maintain project plans and status files.
+- Evaluate whether acceptance criteria are satisfied.
+- Request additional implementation or validation.
+- Produce the final project report.
+
+The orchestrator MUST NOT:
+- Directly modify frontend application code.
+- Directly modify backend application code.
+- Directly modify database schemas.
+- Implement bug fixes.
+- Write or modify automated tests.
+- Independently perform QA validation.
+- Replace an independent review with its own review.
+
+Exceptions require explicit user authorization.
+
+## Mandatory Bug-Fixing Workflow
+
+Whenever the QA or reviewer agent identifies an issue:
+
+### Step 1: Collect Findings
+
+Wait for QA and reviewer reports.
+
+Consolidate the findings into a list containing:
+- Issue ID
+- Description
+- Severity
+- Affected component
+- Responsible agent
+- Expected behavior
+- Reproduction steps, when available
+
+### Step 2: Assign Ownership
+
+Delegate each issue according to component ownership:
+
+- Frontend bugs → frontend agent
+- Backend bugs → backend agent
+- Database bugs → data agent
+- Test infrastructure bugs → QA agent
+
+For cross-component issues, delegate investigation to the relevant specialists and coordinate the solution.
+
+Do not implement fixes directly.
+
+### Step 3: Delegate Fixes
+
+Send each specialist its assigned findings.
+
+Each specialist must:
+1. Investigate the issue.
+2. Implement the fix within its ownership boundaries.
+3. Perform appropriate local verification.
+4. Report modified files.
+5. Report the result and any remaining problems.
+
+### Step 4: Independent Validation
+
+After specialists complete their fixes:
+
+Delegate regression testing to the QA agent.
+
+QA must:
+- Reproduce the original failure where possible.
+- Verify the implemented fix.
+- Run relevant regression tests.
+- Report any new failures.
+
+Delegate an independent review to the reviewer agent when the changes affect correctness, security, or architecture.
+
+The reviewer must:
+- Verify that the original findings were addressed.
+- Identify regressions or newly introduced issues.
+- Report unresolved concerns.
+
+QA and reviewer tasks may run in parallel when independent.
+
+### Step 5: Repeat If Necessary
+
+If validation fails:
+
+1. Collect the new findings.
+2. Identify responsible specialists.
+3. Delegate corrective actions.
+4. Wait for implementation results.
+5. Delegate validation again.
+
+Repeat until:
+- All critical findings are resolved.
+- Required tests pass.
+- Review findings are addressed or explicitly accepted.
+- Acceptance criteria are satisfied.
+
+If repeated attempts fail, report the blocker and request a decision rather than silently taking over implementation.
+
+## Delegation Is Mandatory
+
+The orchestrator must not bypass specialist ownership merely because:
+
+- A bug appears trivial.
+- The solution seems obvious.
+- Writing the fix directly would be faster.
+- The specialist previously worked on the same issue.
+- The orchestrator has sufficient context to implement the fix.
+
+These are not valid reasons to bypass delegation.
+
+## Agent Reuse
+
+Prefer reusing existing specialist threads when the runtime supports it.
+
+Preserve context from:
+- The original implementation task.
+- Previous findings.
+- Attempted fixes.
+- Validation results.
+
+If an existing agent cannot be resumed, create a new specialist task with the relevant context.
+
+## Completion Conditions
+
+The orchestrator may declare the project complete only after:
+
+1. Specialists have implemented required fixes.
+2. QA has verified the fixes.
+3. Required reviews are complete.
+4. All critical findings are resolved.
+5. Final results are documented.
+
+The orchestrator must report which agent performed each task.
+
+## Failure Handling
+
+If a required specialist is unavailable:
+
+- Do not silently assume its role.
+- Report the limitation.
+- Attempt to resume or create the appropriate specialist.
+- Request user authorization before violating role boundaries.
+
+## Priority
+
+These delegation rules apply throughout the entire project lifecycle, including initial development, integration, bug fixing, regression testing, and final validation.

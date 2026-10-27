@@ -1,11 +1,77 @@
 # E-commerce implementation plan
 
-Status: Phase 5 independent QA/review and central remediation complete. Three
-confirmed findings were fixed; 35 unit, 6 PostgreSQL integration and 12 browser/API
-tests pass. Lint, TypeScript and production build pass. See the validation report
-for evidence, compatibility requirements and coverage limits.
+Status: admin order-management stage complete through delegated implementation,
+independent QA and read-only review. QA reports 51 unit, 12 integration and 14
+Playwright tests passing, plus lint, TypeScript and production build. Reviewer
+reported no confirmed actionable defect. See `docs/admin-report.md`.
 
 ## Scope and approval gate
+
+### Admin order-management stage
+
+User requirements: username/password admin login at `/admin`, order list, click
+through to order detail, date filtering with newest first, and a clearly marked
+completed/not-completed state. Interpret completion as admin-managed fulfillment,
+separate from simulated checkout confirmation. Use one local administrator,
+UTC date-only range filters and textual/color Pending/Completed badges; allow
+marking completed or pending. Existing orders default to pending.
+
+Delegation plan shown before work:
+
+| Work ID | Owner | Scope / dependency | Acceptance |
+| --- | --- | --- | --- |
+| ADM-01 | Backend | Define admin auth/API/service/data interfaces in `docs/admin-design.md` and new `src/contracts/admin.ts`; no other writer changes these independently | Explicit auth, date, status, error and storage contracts before dependent work |
+| ADM-02 | Data | `prisma/**`; depends on ADM-01 | Non-destructive completion/session/auth-throttle migration, generated client, existing orders preserved |
+| ADM-03 | Frontend | `src/app/admin/**`, `src/components/admin/**`; depends on ADM-01 | Login, protected list/detail, date controls, completion badges/actions, clear failure/empty states |
+| ADM-04 | Backend | `src/app/api/admin/**`, `src/lib/server/admin/**`, safe credential setup/root env-script wiring; depends on ADM-01/02 | Protected server services/APIs, password hashes, expiring revocable sessions, logout and bounded login throttling |
+| ADM-05 | QA | Tests and test infrastructure; follows implementation | Admin/auth/date/status regressions plus affected shop suites, lint/type/build; actual command outcomes |
+| ADM-06 | Reviewer | Strictly read-only, parallel with QA when ready | Independent auth/privacy/correctness/migration review; actionable prioritized findings |
+
+Current handoffs: ADM-01 complete (`docs/admin-design.md`, new admin DTOs).
+ADM-02 complete: Data applied additive migration
+`20261026171138_admin_sessions_order_completion` to development and regenerated
+Prisma. Reported product/order counts, money and inventory aggregates unchanged;
+both prior orders defaulted Pending with null completion timestamp. ADM-03 and
+ADM-04 are running within exclusive frontend/backend scopes. Test database
+migration/seed and final validation remain assigned to QA; orchestrator has run
+no tests and changed no application code in this stage.
+
+ADM-03/04 complete: Frontend delivered 15 files within admin routes/components
+and reported scoped lint/TypeScript checks passing. Backend delivered protected
+services/APIs and credential tooling; reported scoped lint/TypeScript plus real
+Next environment login/protected-list/logout checks passing. Local credentials
+are in `.local/admin-credentials.txt`, mode 0600 and Git-ignored; their contents
+are not included in reports. Setup preserves existing config and uses colon-
+delimited scrypt encoding compatible with Next/dotenv.
+
+ADM-05/06 complete: QA executed tests with temporary test credentials and a fresh
+isolated database; Reviewer independently inspected source read-only. Final QA
+reports 51 unit, 12 PostgreSQL integration and 14 browser/API tests passing;
+lint, TypeScript and production build also passed. Review found no confirmed
+actionable application issue. QA corrected its own fixture/assertion/runner
+issues and reran before the final green handoff; no application corrective cycle
+was necessary. Orchestrator only inspected handoffs and maintained plans/reports,
+with no application/schema/test implementation or QA execution in this stage.
+
+Continuation 2026-10-27: inspected persisted handoff status after interruption.
+Data work is complete and is not being repeated. Resumed existing Frontend and
+Backend specialist threads for the remaining admin UI/auth/API implementation;
+no admin implementation files had been persisted before resumption.
+
+Scheduling: Backend defines interfaces first and hands off; Data and Frontend
+then run in parallel. Resume Backend implementation after Data finishes. Keep
+at most two specialists active alongside the orchestrator. Then run QA and
+Reviewer independently in parallel. Prefer existing specialist threads.
+
+Orchestrator owns planning/status only: no application/schema/test changes or
+QA execution. Any validation finding must be consolidated with ID, severity,
+component, expected behavior, reproduction and responsible specialist; show the
+corrective delegation plan before routing it. Specialists fix their owned code;
+QA runs regressions and Reviewer rechecks security/correctness as appropriate.
+Repeat until required tests pass and critical findings are resolved or explicitly
+accepted. Do not rerun unrelated completed work without a validation reason.
+
+### Existing storefront scope
 
 Build a guest storefront using Next.js App Router, TypeScript, Tailwind CSS,
 Prisma, and PostgreSQL. Deliver a product catalog, product details, search and

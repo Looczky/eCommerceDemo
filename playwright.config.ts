@@ -1,10 +1,10 @@
 import { defineConfig, devices } from "@playwright/test";
-import { config } from "dotenv";
 import { requireTestDatabaseUrl } from "./tests/setup/test-database";
 
-config({ path: ".env.test", quiet: true });
-config({ path: ".env", quiet: true });
 const testDatabaseUrl = requireTestDatabaseUrl(process.env.TEST_DATABASE_URL);
+if (!process.env.E2E_ADMIN_USERNAME || !process.env.E2E_ADMIN_PASSWORD || !process.env.ADMIN_USERNAME || !process.env.ADMIN_PASSWORD_HASH) {
+  throw new Error("Playwright requires isolated admin credentials from scripts/run-admin-validation.ts.");
+}
 
 export default defineConfig({
   testDir: "./tests/e2e",
@@ -22,6 +22,11 @@ export default defineConfig({
     url: "http://127.0.0.1:3100",
     reuseExistingServer: false,
     timeout: 60_000,
-    env: { DATABASE_URL: testDatabaseUrl, APP_ORIGIN: "http://127.0.0.1:3100" },
+    env: {
+      DATABASE_URL: testDatabaseUrl,
+      APP_ORIGIN: "http://127.0.0.1:3100",
+      ADMIN_USERNAME: process.env.ADMIN_USERNAME,
+      ADMIN_PASSWORD_HASH: process.env.ADMIN_PASSWORD_HASH,
+    },
   },
 });

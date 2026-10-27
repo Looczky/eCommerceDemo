@@ -11,6 +11,11 @@ enum OrderStatus {
   SIMULATED_CONFIRMED
 }
 
+enum OrderCompletionStatus {
+  PENDING
+  COMPLETED
+}
+
 model Category {
   id        String    @id @default(uuid()) @db.Uuid
   slug      String    @unique @db.VarChar(80)
@@ -43,27 +48,30 @@ model Product {
 }
 
 model Order {
-  id                  String      @id @default(uuid()) @db.Uuid
-  guestTokenHash      String      @db.Char(64)
-  idempotencyKey      String      @db.Uuid
-  requestHash         String      @db.Char(64)
-  status              OrderStatus @default(SIMULATED_CONFIRMED)
-  currency            String      @default("USD") @db.VarChar(3)
+  id                  String                @id @default(uuid()) @db.Uuid
+  guestTokenHash      String                @db.Char(64)
+  idempotencyKey      String                @db.Uuid
+  requestHash         String                @db.Char(64)
+  status              OrderStatus           @default(SIMULATED_CONFIRMED)
+  completionStatus    OrderCompletionStatus @default(PENDING)
+  completedAt         DateTime?             @db.Timestamptz(3)
+  currency            String                @default("USD") @db.VarChar(3)
   subtotalMinor       Int
-  shippingMinor       Int         @default(0)
-  taxMinor            Int         @default(0)
+  shippingMinor       Int                   @default(0)
+  taxMinor            Int                   @default(0)
   totalMinor          Int
-  customerName        String      @db.VarChar(120)
-  customerEmail       String      @db.VarChar(254)
-  shippingLine1       String      @db.VarChar(200)
-  shippingLine2       String      @default("") @db.VarChar(200)
-  shippingCity        String      @db.VarChar(100)
-  shippingPostalCode  String      @db.VarChar(10)
-  shippingCountryCode String      @default("US") @db.Char(2)
-  createdAt           DateTime    @default(now()) @db.Timestamptz(3)
+  customerName        String                @db.VarChar(120)
+  customerEmail       String                @db.VarChar(254)
+  shippingLine1       String                @db.VarChar(200)
+  shippingLine2       String                @default("") @db.VarChar(200)
+  shippingCity        String                @db.VarChar(100)
+  shippingPostalCode  String                @db.VarChar(10)
+  shippingCountryCode String                @default("US") @db.Char(2)
+  createdAt           DateTime              @default(now()) @db.Timestamptz(3)
   items               OrderItem[]
 
   @@unique([guestTokenHash, idempotencyKey])
+  @@index([createdAt, id])
 }
 
 model OrderItem {
@@ -80,4 +88,20 @@ model OrderItem {
 
   @@unique([orderId, productId])
   @@index([productId])
+}
+
+model AdminSession {
+  tokenHash             String   @id @db.Char(64)
+  credentialFingerprint String   @db.Char(64)
+  createdAt             DateTime @default(now()) @db.Timestamptz(3)
+  expiresAt             DateTime @db.Timestamptz(3)
+
+  @@index([expiresAt])
+}
+
+model AdminLoginThrottle {
+  id              String    @id @db.VarChar(32)
+  windowStartedAt DateTime  @db.Timestamptz(3)
+  attempts        Int       @default(0)
+  blockedUntil    DateTime? @db.Timestamptz(3)
 }

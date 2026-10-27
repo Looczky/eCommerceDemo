@@ -1,10 +1,33 @@
-# Catalog data
+# Catalog and admin data
 
 `schema.prisma` defines Category, Product, Order and OrderItem. The initial SQL
 migration also owns CHECK constraints that Prisma cannot express. Default table
 names are unchanged for backend row-lock queries. Order item count and aggregate
 subtotal invariants require the checkout transaction; SQL CHECK constraints do
 not enforce cross-row aggregates.
+
+## Admin additions
+
+The additive `20261026171138_admin_sessions_order_completion` migration adds
+`OrderCompletionStatus` (`PENDING` / `COMPLETED`), `Order.completionStatus`
+defaulting to Pending, nullable `completedAt`, and a `(createdAt, id)` index.
+Existing orders remain intact and start as Pending. The original immutable
+checkout `Order.status` remains `SIMULATED_CONFIRMED`; completion is a separate
+admin-managed state. A SQL check requires a completion timestamp exactly when
+the status is Completed.
+
+`AdminSession` stores only token hashes, credential fingerprints and absolute
+expiry timestamps. Checks require lowercase SHA-256 hex hashes and expiry after
+creation; an expiry index supports cleanup. `AdminLoginThrottle` is restricted
+to the singleton `admin-login` key, 0–5 attempts, and an optional block timestamp
+after its window start. Sessions and throttle counters are created by backend
+authentication, never by catalog seed. No administrator credentials are stored
+in Prisma models or seed data.
+
+Apply the reviewed additive migration with `npm run db:deploy` in environments
+that already have the original schema; development can use `npm run db:migrate`.
+Neither migration deletes rows nor changes inventory or prices. Test database
+preparation and independent regression/security validation belong to QA.
 
 ## Seed
 
